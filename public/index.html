@@ -47,9 +47,11 @@ main{padding:22px 28px 60px;min-width:0}
 .lanechip .d{font-size:11.5px;color:var(--mute);margin-top:2px}
 .dot{width:8px;height:8px;border-radius:50%;display:inline-block}
 .list{display:flex;flex-direction:column;gap:8px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;display:grid;grid-template-columns:96px 1fr 210px;gap:14px;padding:12px 14px;align-items:center}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;display:grid;grid-template-columns:96px minmax(0,1fr) 210px;gap:14px;padding:12px 14px;align-items:center}
+.card>div{min-width:0}
+.asset,.meta,.why,.human{overflow-wrap:anywhere}
 .card.open{border-color:var(--line2)}
-.thermo svg{display:block}
+.thermo svg{display:block;width:100%;height:auto;max-width:96px}
 .asset{font-weight:600;font-size:14px}
 .meta{color:var(--mute);font-size:12px}
 .flags{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
@@ -121,7 +123,8 @@ table.fails td{border-bottom:1px solid var(--line);padding:8px 8px 8px 0;vertica
 #tourbox .btn{background:#fff;color:var(--ink);border-color:#fff}
 #tourbox .btn.ghost{background:transparent;color:#fff;border-color:#555}
 #tourbox label{font-size:12px;color:#bbb;display:flex;gap:6px;align-items:center}
-@media (max-width:980px){.layout{grid-template-columns:1fr}aside{border-right:none;border-bottom:1px solid var(--line)}.card{grid-template-columns:72px 1fr}.card .right{grid-column:1/-1;text-align:left}.actions{justify-content:flex-start}.tiles{grid-template-columns:repeat(2,1fr)}.grid2,.flow,.detail{grid-template-columns:1fr}.lanebar{grid-template-columns:repeat(2,1fr)}.step::after{display:none}}
+@media (max-width:980px){.layout{grid-template-columns:1fr}aside{border-right:none;border-bottom:1px solid var(--line)}.card{grid-template-columns:96px minmax(0,1fr);align-items:start}.card .right{grid-column:1/-1;text-align:left}.actions{justify-content:flex-start;flex-wrap:wrap}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.grid2,.flow,.detail{grid-template-columns:minmax(0,1fr)}.lanebar{grid-template-columns:repeat(2,minmax(0,1fr))}.step::after{display:none}.panel{min-width:0}#cm,#fails{overflow-x:auto}}
+@media (max-width:600px){header{padding:14px 16px;align-items:flex-start}.brand{min-width:0}.brand h1{font-size:16px}.brand p{font-size:12px}.brand .tag{margin-bottom:4px}#tourBtn{flex-shrink:0;padding:8px 10px;font-size:12px}main{padding:16px 16px 40px}aside{padding:18px 16px}.card{grid-template-columns:72px minmax(0,1fr);gap:12px}.tabs{gap:0}.tab{padding:10px 8px;font-size:12.5px}.tile{padding:12px}.tile .v{font-size:23px}.lanechip{padding:12px}.detail{gap:12px}}
 </style>
 </head>
 <body>
