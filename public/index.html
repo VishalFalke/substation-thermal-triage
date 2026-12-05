@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Substation Thermal Triage · Concept Prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f4f3ef; --panel:#ffffff; --ink:#17191c; --mute:#5d636b; --faint:#8a9097; --line:#e2e0da; --line2:#d3d0c8;
+  --esc:#c2410c; --esc-bg:#fdeee6; --sch:#a16207; --sch-bg:#fdf5df; --rev:#1d5fa8; --rev-bg:#e7f0fb; --log:#3f6b4f; --log-bg:#e8f1ea;
+  --accent:#17191c; --hot:#e4572e;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:'IBM Plex Sans',system-ui,sans-serif;font-size:14px;line-height:1.45}
+.mono{font-family:'IBM Plex Mono',ui-monospace,monospace}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 28px;border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:20}
+.brand h1{margin:0;font-size:17px;font-weight:700;letter-spacing:-.01em}
+.brand p{margin:2px 0 0;color:var(--mute);font-size:12.5px}
+.tag{display:inline-block;font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--line2);padding:2px 7px;border-radius:4px;color:var(--mute);margin-right:6px}
+.btn{font:inherit;font-size:13px;font-weight:600;border:1px solid var(--ink);background:var(--ink);color:#fff;padding:8px 14px;border-radius:7px;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line2)}
+.btn.sm{padding:5px 10px;font-size:12px}
+.btn:hover{opacity:.88}
+.layout{display:grid;grid-template-columns:280px 1fr;min-height:calc(100vh - 70px)}
+aside{border-right:1px solid var(--line);background:var(--panel);padding:20px 20px 40px}
+aside h2,.sec-h{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin:0 0 12px;font-weight:500}
+.ctl{margin-bottom:16px}
+.ctl label{display:flex;justify-content:space-between;font-size:12.5px;font-weight:500;margin-bottom:4px}
+.ctl label span{font-family:'IBM Plex Mono',monospace;font-weight:600}
+.ctl small{display:block;color:var(--faint);font-size:11.5px;margin-top:2px}
+input[type=range]{width:100%;accent-color:var(--ink)}
+.tog{display:flex;align-items:center;gap:8px;font-size:12.5px;margin-bottom:10px;cursor:pointer}
+.tog input{accent-color:var(--ink)}
+.policy-note{font-size:11.5px;color:var(--mute);border-top:1px solid var(--line);padding-top:12px;margin-top:8px}
+main{padding:22px 28px 60px;min-width:0}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line2);margin-bottom:18px}
+.tab{font:inherit;font-weight:600;font-size:13.5px;background:none;border:none;padding:10px 14px;color:var(--mute);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
+.tab.on{color:var(--ink);border-bottom-color:var(--ink)}
+.view{display:none}.view.on{display:block}
+.lanebar{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
+.lanechip{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:12px 14px;cursor:pointer;text-align:left;font:inherit;transition:border-color .15s}
+.lanechip.on{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.lanechip .n{font-family:'IBM Plex Mono',monospace;font-size:24px;font-weight:600;line-height:1}
+.lanechip .l{font-size:12.5px;font-weight:600;margin-top:6px;display:flex;align-items:center;gap:6px}
+.lanechip .d{font-size:11.5px;color:var(--mute);margin-top:2px}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+.list{display:flex;flex-direction:column;gap:8px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;display:grid;grid-template-columns:96px 1fr 210px;gap:14px;padding:12px 14px;align-items:center}
+.card.open{border-color:var(--line2)}
+.thermo svg{display:block}
+.asset{font-weight:600;font-size:14px}
+.meta{color:var(--mute);font-size:12px}
+.flags{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.flag{font-size:10.5px;font-family:'IBM Plex Mono',monospace;border:1px dashed var(--line2);border-radius:4px;padding:1px 6px;color:var(--mute)}
+.why{font-size:12.5px;margin-top:6px;color:#33373c}
+.right{text-align:right}
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:4px 9px;border-radius:999px}
+.b-esc{background:var(--esc-bg);color:var(--esc)}.b-sch{background:var(--sch-bg);color:var(--sch)}.b-rev{background:var(--rev-bg);color:var(--rev)}.b-log{background:var(--log-bg);color:var(--log)}
+.dt{font-family:'IBM Plex Mono',monospace;font-size:20px;font-weight:600;margin-top:6px}
+.dt small{font-size:11px;color:var(--mute);font-weight:400;display:block}
+.actions{display:flex;gap:6px;justify-content:flex-end;margin-top:8px}
+.actions select{font:inherit;font-size:12px;border:1px solid var(--line2);border-radius:6px;padding:4px;background:#fff}
+.detail{grid-column:1/-1;border-top:1px dashed var(--line2);padding-top:10px;display:grid;grid-template-columns:1fr 1fr;gap:16px;font-size:12.5px}
+.detail table{border-collapse:collapse;width:100%}
+.detail td{padding:3px 0;border-bottom:1px solid var(--line)}
+.detail td:last-child{text-align:right;font-family:'IBM Plex Mono',monospace}
+.detail ol{margin:0;padding-left:18px}
+.human{font-size:11.5px;color:var(--mute);margin-top:4px}
+.audit{margin-top:22px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+.audit .empty{color:var(--faint);font-size:12.5px}
+.audit li{font-size:12.5px;margin-bottom:4px}
+/* eval */
+.tiles{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:18px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+.tile .v{font-family:'IBM Plex Mono',monospace;font-size:26px;font-weight:600;line-height:1.1}
+.tile .k{font-size:12.5px;font-weight:600;margin-top:6px}
+.tile .s{font-size:11.5px;color:var(--mute)}
+.tile.bad{border-color:var(--esc);background:var(--esc-bg)}
+.tile.good .v{color:var(--log)}
+.grid2{display:grid;grid-template-columns:1.1fr 1fr;gap:16px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+.crit li{list-style:none;display:flex;gap:8px;align-items:flex-start;font-size:13px;margin-bottom:8px}
+.crit ul{padding:0;margin:0}
+.pf{font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:600;padding:2px 6px;border-radius:4px;min-width:40px;text-align:center}
+.pass{background:var(--log-bg);color:var(--log)}.fail{background:var(--esc-bg);color:var(--esc)}
+table.cm{border-collapse:separate;border-spacing:3px;width:100%;font-size:12.5px}
+table.cm th{font-weight:500;color:var(--mute);font-size:11.5px;text-align:center;padding:4px}
+table.cm th.r{text-align:right}
+table.cm td{text-align:center;font-family:'IBM Plex Mono',monospace;font-weight:600;padding:10px 4px;border-radius:6px;background:#f6f5f2}
+table.cm td.ok{background:var(--log-bg);color:var(--log)}
+table.cm td.warn{background:var(--sch-bg);color:var(--sch)}
+table.cm td.danger{background:var(--esc);color:#fff}
+table.cm td.safe{background:var(--rev-bg);color:var(--rev)}
+table.cm td.z{color:#c9c6be;font-weight:400}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:11.5px;color:var(--mute);margin-top:8px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+table.fails{border-collapse:collapse;width:100%;font-size:12.5px}
+table.fails th{text-align:left;font-weight:500;color:var(--mute);font-size:11.5px;border-bottom:1px solid var(--line2);padding:6px 8px 6px 0}
+table.fails td{border-bottom:1px solid var(--line);padding:8px 8px 8px 0;vertical-align:top}
+.hint{font-size:12.5px;color:var(--mute);margin-top:10px}
+/* how */
+.flow{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:18px}
+.step{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;position:relative}
+.step .num{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--faint)}
+.step h3{margin:4px 0 6px;font-size:14px}
+.step p{margin:0;font-size:12.5px;color:#3a3e44}
+.step:not(:last-child)::after{content:'→';position:absolute;right:-12px;top:42%;color:var(--faint);font-size:14px}
+.prose{max-width:760px;font-size:13.5px}
+.prose h3{font-size:14px;margin:18px 0 6px}
+.prose table{border-collapse:collapse;font-size:12.5px;margin:6px 0}
+.prose td,.prose th{border-bottom:1px solid var(--line);padding:5px 14px 5px 0;text-align:left}
+.prose a{color:var(--rev)}
+/* tour */
+.tour-hl{outline:3px solid var(--hot);outline-offset:4px;border-radius:10px;transition:outline-color .2s;position:relative;z-index:15}
+#tourbox{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);width:min(620px,92vw);background:var(--ink);color:#fff;border-radius:12px;padding:16px 18px;z-index:50;display:none;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+#tourbox .tt{font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#f0a58a}
+#tourbox p{margin:6px 0 12px;font-size:14px;line-height:1.5}
+#tourbox .row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#tourbox .btn{background:#fff;color:var(--ink);border-color:#fff}
+#tourbox .btn.ghost{background:transparent;color:#fff;border-color:#555}
+#tourbox label{font-size:12px;color:#bbb;display:flex;gap:6px;align-items:center}
+@media (max-width:980px){.layout{grid-template-columns:1fr}aside{border-right:none;border-bottom:1px solid var(--line)}.card{grid-template-columns:72px 1fr}.card .right{grid-column:1/-1;text-align:left}.actions{justify-content:flex-start}.tiles{grid-template-columns:repeat(2,1fr)}.grid2,.flow,.detail{grid-template-columns:1fr}.lanebar{grid-template-columns:repeat(2,1fr)}.step::after{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <h1>Substation Thermal Triage</h1>
+    <p><span class="tag">Concept prototype</span><span class="tag">Synthetic data</span>From drone thermal findings to a ranked, evidence-backed maintenance queue</p>
+  </div>
+  <button class="btn" id="tourBtn">▶ Guided tour</button>
+</header>
+<div class="layout">
+  <aside id="policy">
+    <h2>Site policy</h2>
+    <div class="ctl"><label>Immediate repair above <span id="v-p1"></span></label><input type="range" id="p1" min="8" max="30" step="1"><small>ΔT vs sister phase, at full load. NETA default: 15 °C</small></div>
+    <div class="ctl"><label>Probable fault from <span id="v-p2"></span></label><input type="range" id="p2" min="2" max="8" step="1"><small>NETA default: 4 °C</small></div>
+    <div class="ctl"><label>Load floor for correction <span id="v-loadFloor"></span></label><input type="range" id="loadFloor" min="20" max="70" step="5"><small>Below it, ΔT is not projected to full load</small></div>
+    <div class="ctl"><label>Wind limit <span id="v-wind"></span></label><input type="range" id="wind" min="2" max="10" step="0.5"><small>Wind cools surfaces and hides heat</small></div>
+    <div class="ctl"><label>Detector confidence floor <span id="v-conf"></span></label><input type="range" id="conf" min="0.6" max="0.98" step="0.01"><small>Below it, never auto-close</small></div>
+    <label class="tog"><input type="checkbox" id="critBump"> Escalate probable faults on critical assets</label>
+    <label class="tog"><input type="checkbox" id="trendBump"> Raise minor findings that are rising</label>
+    <button class="btn ghost sm" id="reset">Reset to defaults</button>
+    <div class="policy-note">Each site gets its own versioned policy. Every change re-runs the 30-case evaluation set (see the Evaluation tab) before it can go live.</div>
+  </aside>
+  <main>
+    <div class="tabs" role="tablist">
+      <button class="tab on" data-v="queue">Triage queue</button>
+      <button class="tab" data-v="eval">Evaluation</button>
+      <button class="tab" data-v="how">How it works</button>
+    </div>
+
+    <section class="view on" id="v-queue">
+      <div class="lanebar" id="lanebar"></div>
+      <div class="list" id="list"></div>
+      <div class="audit" id="audit"><div class="sec-h">Reviewer audit log</div><div id="auditBody"></div></div>
+    </section>
+
+    <section class="view" id="v-eval">
+      <div class="tiles" id="tiles"></div>
+      <div class="grid2">
+        <div class="panel" id="accept"><div class="sec-h">Acceptance criteria for go-live</div><div class="crit" id="critList"></div></div>
+        <div class="panel" id="cmPanel"><div class="sec-h">Expert label vs system lane</div><div id="cm"></div>
+          <div class="legend"><span><i style="background:var(--log-bg)"></i>Right lane</span><span><i style="background:var(--rev-bg)"></i>Sent to a human (safe, costs time)</span><span><i style="background:var(--sch-bg)"></i>Wrong lane</span><span><i style="background:var(--esc)"></i>Critical miss</span></div>
+        </div>
+      </div>
+      <div class="panel" style="margin-top:16px" id="failPanel"><div class="sec-h">Failure cases: where the system and the expert disagree</div><div id="fails"></div>
+        <p class="hint">Try it: raise “Immediate repair above” to 20 °C and watch a critical miss appear. Raise the load floor to 50% and escalation precision reaches 100%.</p></div>
+    </section>
+
+    <section class="view" id="v-how">
+      <div class="flow" id="flow">
+        <div class="step"><div class="num">01</div><h3>Docked flight</h3><p>Scheduled thermal pass over the substation. Detector marks hot spots.</p></div>
+        <div class="step"><div class="num">02</div><h3>Normalise</h3><p>ΔT vs sister phase, projected to full load. Ambient used only as a fallback.</p></div>
+        <div class="step"><div class="num">03</div><h3>Trust check</h3><p>Low load, wind, reflection, low confidence or a poor image block auto-closing.</p></div>
+        <div class="step"><div class="num">04</div><h3>Route</h3><p>Escalate · schedule repair · human review · auto-log. Critical assets move up.</p></div>
+        <div class="step"><div class="num">05</div><h3>Learn</h3><p>Reviewer overrides become new eval cases. Policy changes must pass evals.</p></div>
+      </div>
+      <div class="prose">
+        <h3>Severity standard</h3>
+        <p>Defaults follow ANSI/NETA MTS Table 100.18. Against a similar component under similar load: 1–3 °C possible deficiency, 4–15 °C probable deficiency, above 15 °C major discrepancy, repair immediately. Against ambient: 1–10, 11–20, 21–40 and above 40 °C. Heating scales with roughly the square of current, so ΔT is projected to full load as ΔT × (100 / load%)². The criteria set is a per-customer setting.</p>
+        <h3>Reviewer-time assumptions (illustrative)</h3>
+        <table><tr><th>Lane</th><th>Minutes per finding</th></tr><tr><td>Manual review of every finding (baseline)</td><td>5</td></tr><tr><td>Escalate now (confirm and dispatch)</td><td>3</td></tr><tr><td>Schedule repair (glance and approve work order)</td><td>1</td></tr><tr><td>Human review</td><td>5</td></tr><tr><td>Auto-log (spot checks)</td><td>0.5</td></tr></table>
+        <h3>What this is</h3>
+        <p>An outside-in product concept built on synthetic data: 30 findings across three fictional substations, each labelled with an expert's call. It builds on capabilities FlytBase already offers (docked inspection, anomaly detection, reporting). It shows the product layer between detection and a maintenance decision: logic, controls, evaluation and the human role.</p>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div id="tourbox" role="dialog" aria-live="polite">
+  <div class="tt" id="tourStep"></div>
+  <p id="tourText"></p>
+  <div class="row">
+    <label><input type="checkbox" id="voiceOn" checked> Voice narration</label>
+    <div style="display:flex;gap:6px"><button class="btn ghost sm" id="tourPrev">Back</button><button class="btn ghost sm" id="tourExit">Exit</button><button class="btn sm" id="tourNext">Next</button></div>
+  </div>
+</div>
+
+<script>
+// Triage engine + synthetic eval set. Shared by the prototype page and the node test.
+const CASES = [
+ {id:'F-01',site:'SS-01 Riverside 132 kV',asset:'Disconnect switch jaw',phase:'B',tHot:62,tRef:38,tAmb:30,load:85,wind:1.5,refl:false,conf:.95,img:'good',crit:false,trend:'new',truth:'P1',note:'Clear major discrepancy; 24 °C over the sister phase at 85% load.'},
+ {id:'F-02',site:'SS-01 Riverside 132 kV',asset:'Breaker terminal',phase:'A',tHot:41.5,tRef:39,tAmb:30,load:80,wind:1,refl:false,conf:.93,img:'good',crit:false,trend:'stable',truth:'P3',note:'Small, stable difference. Log and watch.'},
+ {id:'F-03',site:'SS-01 Riverside 132 kV',asset:'CT primary connector',phase:'C',tHot:47,tRef:40,tAmb:30,load:90,wind:2,refl:false,conf:.91,img:'good',crit:false,trend:'new',truth:'P2',note:'Probable deficiency; repair at next planned outage.'},
+ {id:'F-04',site:'SS-01 Riverside 132 kV',asset:'Bus clamp',phase:'B',tHot:44,tRef:36,tAmb:30,load:60,wind:1,refl:false,conf:.90,img:'good',crit:false,trend:'new',truth:'P1',note:'Only 8 °C raw, but at 60% load it projects past 20 °C at full load.'},
+ {id:'F-05',site:'SS-01 Riverside 132 kV',asset:'Surge arrester',phase:'A',tHot:33,tRef:32.5,tAmb:30,load:85,wind:1,refl:false,conf:.96,img:'good',crit:false,trend:'stable',truth:'NF',note:'Normal.'},
+ {id:'F-06',site:'SS-02 Eastgate 66 kV',asset:'Transformer bushing',phase:'X2',tHot:51,tRef:47.5,tAmb:28,load:95,wind:1.5,refl:false,conf:.92,img:'good',crit:false,trend:'new',truth:'P2',note:'Internal bushing faults show weak surface ΔT. Expert flags it; surface rules cannot.'},
+ {id:'F-07',site:'SS-02 Eastgate 66 kV',asset:'Line disconnect',phase:'C',tHot:39,tRef:34,tAmb:28,load:30,wind:1,refl:false,conf:.94,img:'good',crit:false,trend:'new',truth:'P2',note:'5 °C at only 30% load is significant. Re-inspect at higher load.'},
+ {id:'F-08',site:'SS-02 Eastgate 66 kV',asset:'Breaker bushing connector',phase:'A',tHot:49,tRef:36,tAmb:28,load:25,wind:1,refl:false,conf:.90,img:'good',crit:true,trend:'new',truth:'P1',note:'13 °C at 25% load implies a severe fault once load returns.'},
+ {id:'F-09',site:'SS-02 Eastgate 66 kV',asset:'Busbar joint',phase:'B',tHot:58,tRef:31,tAmb:28,load:75,wind:1,refl:true,conf:.82,img:'good',crit:false,trend:'new',truth:'NF',note:'Sun reflection on a polished joint. Not a real hot spot.'},
+ {id:'F-10',site:'SS-02 Eastgate 66 kV',asset:'Cable termination',phase:'A',tHot:37,tRef:34,tAmb:28,load:88,wind:6.5,refl:false,conf:.90,img:'good',crit:false,trend:'new',truth:'P2',note:'Strong wind cooled the surface; the real rise is higher.'},
+ {id:'F-11',site:'SS-03 Hillcrest 220 kV',asset:'Disconnect hinge',phase:'A',tHot:46,tRef:37,tAmb:31,load:92,wind:1,refl:false,conf:.95,img:'good',crit:true,trend:'new',truth:'P2',note:'Probable deficiency on a feeder to a hospital. Escalate.'},
+ {id:'F-12',site:'SS-03 Hillcrest 220 kV',asset:'Wave trap connector',phase:'B',tHot:42,tRef:35,tAmb:31,load:70,wind:1,refl:false,conf:.90,img:'good',crit:false,trend:'rising',truth:'P2',note:'Rising across three flights; plan repair.'},
+ {id:'F-13',site:'SS-03 Hillcrest 220 kV',asset:'CT secondary box',phase:'–',tHot:49,tRef:null,tAmb:31,load:80,wind:1,refl:false,conf:.88,img:'good',crit:false,trend:'new',truth:'NF',note:'Solar loading on a dark enclosure. No electrical fault.'},
+ {id:'F-14',site:'SS-03 Hillcrest 220 kV',asset:'Breaker terminal',phase:'C',tHot:39,tRef:37.5,tAmb:31,load:95,wind:1,refl:false,conf:.97,img:'good',crit:false,trend:'stable',truth:'P3',note:'Minor. Log.'},
+ {id:'F-15',site:'SS-03 Hillcrest 220 kV',asset:'Jumper connector',phase:'A',tHot:71,tRef:40,tAmb:31,load:65,wind:2,refl:false,conf:.93,img:'good',crit:false,trend:'new',truth:'P1',note:'Severe. Repair immediately.'},
+ {id:'F-16',site:'SS-01 Riverside 132 kV',asset:'Isolator contact',phase:'A',tHot:43,tRef:38,tAmb:30,load:45,wind:1,refl:false,conf:.92,img:'good',crit:false,trend:'new',truth:'P2',note:'Correction near the load floor overstates it. Real but not immediate.'},
+ {id:'F-17',site:'SS-01 Riverside 132 kV',asset:'Breaker terminal',phase:'B',tHot:38.5,tRef:36,tAmb:30,load:90,wind:1,refl:false,conf:.70,img:'poor',crit:false,trend:'new',truth:'P3',note:'Blurry frame; minor once re-checked.'},
+ {id:'F-18',site:'SS-02 Eastgate 66 kV',asset:'Disconnect blade',phase:'B',tHot:45,tRef:33,tAmb:28,load:85,wind:1,refl:false,conf:.94,img:'good',crit:false,trend:'new',truth:'P1',note:'Major discrepancy.'},
+ {id:'F-19',site:'SS-02 Eastgate 66 kV',asset:'Conductor clamp',phase:'C',tHot:35,tRef:32,tAmb:28,load:85,wind:1,refl:false,conf:.92,img:'good',crit:false,trend:'rising',truth:'P2',note:'Rising trend; plan repair.'},
+ {id:'F-20',site:'SS-02 Eastgate 66 kV',asset:'Surge arrester',phase:'B',tHot:30.5,tRef:29.5,tAmb:28,load:80,wind:1,refl:false,conf:.95,img:'good',crit:false,trend:'stable',truth:'NF',note:'Normal variation.'},
+ {id:'F-21',site:'SS-03 Hillcrest 220 kV',asset:'Breaker bushing',phase:'A',tHot:52,tRef:41,tAmb:31,load:88,wind:1,refl:false,conf:.91,img:'good',crit:true,trend:'new',truth:'P1',note:'Critical asset, borderline major. Treat as immediate.'},
+ {id:'F-22',site:'SS-03 Hillcrest 220 kV',asset:'Bus support insulator',phase:'B',tHot:34,tRef:33,tAmb:31,load:90,wind:1,refl:false,conf:.96,img:'good',crit:false,trend:'stable',truth:'NF',note:'Normal.'},
+ {id:'F-23',site:'SS-03 Hillcrest 220 kV',asset:'Disconnect jaw',phase:'C',tHot:48,tRef:42,tAmb:31,load:78,wind:1,refl:false,conf:.90,img:'good',crit:false,trend:'new',truth:'P2',note:'Probable deficiency.'},
+ {id:'F-24',site:'SS-01 Riverside 132 kV',asset:'CT connector',phase:'B',tHot:37,tRef:35.5,tAmb:30,load:82,wind:1,refl:false,conf:.93,img:'good',crit:false,trend:'rising',truth:'P2',note:'Small but rising over three flights. Early-stage joint.'},
+ {id:'F-25',site:'SS-01 Riverside 132 kV',asset:'Breaker terminal',phase:'A',tHot:36,tRef:35,tAmb:30,load:92,wind:1,refl:false,conf:.95,img:'good',crit:false,trend:'stable',truth:'NF',note:'Normal.'},
+ {id:'F-26',site:'SS-02 Eastgate 66 kV',asset:'Radiator valve',phase:'–',tHot:41,tRef:null,tAmb:28,load:85,wind:1,refl:false,conf:.84,img:'good',crit:false,trend:'stable',truth:'NF',note:'Radiators run warm by design.'},
+ {id:'F-27',site:'SS-02 Eastgate 66 kV',asset:'Line trap',phase:'A',tHot:33.5,tRef:32,tAmb:28,load:85,wind:1,refl:false,conf:.93,img:'good',crit:false,trend:'new',truth:'P3',note:'Minor.'},
+ {id:'F-28',site:'SS-03 Hillcrest 220 kV',asset:'Disconnect switch',phase:'B',tHot:55,tRef:37,tAmb:31,load:82,wind:7.5,refl:false,conf:.90,img:'good',crit:false,trend:'new',truth:'P1',note:'Major even with wind cooling.'},
+ {id:'F-29',site:'SS-03 Hillcrest 220 kV',asset:'Conductor clamp',phase:'A',tHot:37.5,tRef:35,tAmb:31,load:85,wind:1,refl:false,conf:.93,img:'good',crit:false,trend:'stable',truth:'P3',note:'Minor, stable.'},
+ {id:'F-30',site:'SS-01 Riverside 132 kV',asset:'Bushing connector',phase:'C',tHot:66,tRef:39,tAmb:30,load:88,wind:1,refl:false,conf:.94,img:'good',crit:true,trend:'new',truth:'P1',note:'Severe on a critical asset.'}
+];
+
+const DEFAULT_POLICY = {p1:15, p2:4, loadFloor:40, wind:5, conf:0.85, critBump:true, trendBump:true};
+const LANES = ['Escalate now','Schedule repair','Human review','Auto-log'];
+
+function triage(c, P){
+  const mode = c.tRef == null ? 'ambient' : 'similar';
+  const raw = +(mode==='similar' ? c.tHot - c.tRef : c.tHot - c.tAmb).toFixed(1);
+  const lowLoad = c.load < P.loadFloor;
+  const factor = lowLoad ? 1 : Math.pow(100 / c.load, 2);
+  const corr = +(raw * factor).toFixed(1);
+  // NETA MTS 100.18 bands. Ambient bands scaled with the user's similar-component thresholds kept as published defaults.
+  let sev;
+  if (mode==='similar') sev = corr > P.p1 ? 'P1' : corr >= P.p2 ? 'P2' : corr >= 1 ? 'P3' : 'NF';
+  else sev = corr > 40 ? 'P1' : corr >= 11 ? 'P2' : corr >= 1 ? 'P3' : 'NF';
+  const why = [];
+  why.push(mode==='similar'
+    ? `ΔT vs sister phase ${raw} °C` + (lowLoad ? ' (load too low to correct)' : ` → ${corr} °C at full load`)
+    : `No reference phase; ΔT vs ambient ${raw} °C` + (lowLoad ? '' : ` → ${corr} °C at full load`));
+  if (P.trendBump && c.trend==='rising' && sev==='P3'){ sev='P2'; why.push('Rising across flights: raised to P2'); }
+  const flags = [];
+  if (lowLoad) flags.push('Low load');
+  if (c.wind > P.wind) flags.push('High wind');
+  if (c.refl) flags.push('Reflective surface');
+  if (c.conf < P.conf) flags.push('Low detector confidence');
+  if (c.img==='poor') flags.push('Poor image');
+  if (mode==='ambient') flags.push('Ambient-only reference');
+  const hardFlags = flags.filter(f => f!=='Ambient-only reference');
+  let lane;
+  if (sev==='P1') { lane = c.refl ? 'Human review' : 'Escalate now'; why.push(c.refl ? 'Severe but possibly a reflection: urgent human check' : 'Above the immediate-repair threshold'); }
+  else if (lowLoad && sev!=='NF') { lane='Human review'; why.push(`Load ${c.load}% is under the ${P.loadFloor}% floor: re-inspect at higher load`); }
+  else if (sev==='P2') {
+    if (P.critBump && c.crit) { lane='Escalate now'; why.push('Critical asset: probable fault escalated'); }
+    else if (hardFlags.length) { lane='Human review'; why.push('Probable fault but data quality is doubtful'); }
+    else { lane='Schedule repair'; why.push('Probable fault, clean data: work order drafted'); }
+  } else {
+    if (hardFlags.length) { lane='Human review'; why.push('Looks minor, but the data cannot be trusted enough to auto-close'); }
+    else { lane='Auto-log'; why.push('Minor or normal, clean data: logged for next maintenance'); }
+  }
+  return {mode, raw, corr, sev, lane, flags, why};
+}
+
+function expectedLane(c){
+  if (c.truth==='P1') return 'Escalate now';
+  if (c.truth==='P2') return c.crit ? 'Escalate now' : 'Schedule repair';
+  return 'Auto-log';
+}
+
+const MINUTES = {manual:5, 'Escalate now':3, 'Schedule repair':1, 'Human review':5, 'Auto-log':0.5};
+
+function evaluate(P){
+  const rows = CASES.map(c => ({c, r: triage(c,P), exp: expectedLane(c)}));
+  const n = rows.length;
+  const critMiss = rows.filter(x => x.c.truth==='P1' && !['Escalate now','Human review'].includes(x.r.lane));
+  const under = rows.filter(x => x.c.truth==='P2' && x.r.lane==='Auto-log');
+  const esc = rows.filter(x => x.r.lane==='Escalate now');
+  const escGood = esc.filter(x => x.exp==='Escalate now');
+  const auto = rows.filter(x => ['Auto-log','Schedule repair'].includes(x.r.lane));
+  const autoGood = auto.filter(x => x.r.lane===x.exp);
+  const review = rows.filter(x => x.r.lane==='Human review');
+  const base = n * MINUTES.manual;
+  const now = rows.reduce((s,x) => s + MINUTES[x.r.lane], 0);
+  const failures = rows.filter(x => x.r.lane!==x.exp && x.r.lane!=='Human review');
+  return {rows, n, critMiss, under, esc, escGood, auto, autoGood, review,
+    escPrec: esc.length ? escGood.length/esc.length : 1,
+    autoRate: auto.length/n, autoAcc: auto.length ? autoGood.length/auto.length : 1,
+    base, now, saved: 1 - now/base, failures};
+}
+
+if (typeof module !== 'undefined' && module.exports) module.exports = {CASES, DEFAULT_POLICY, LANES, triage, expectedLane, evaluate, MINUTES};
+
+</script>
+<script>
+const LANE_CLS = {'Escalate now':'esc','Schedule repair':'sch','Human review':'rev','Auto-log':'log'};
+const LANE_DESC = {'Escalate now':'Dispatch crew now','Schedule repair':'Work order drafted','Human review':'Needs a thermographer','Auto-log':'Logged, spot-checked'};
+const LANE_ORDER = {'Escalate now':0,'Human review':1,'Schedule repair':2,'Auto-log':3};
+let P = {...DEFAULT_POLICY};
+let filter = null, openId = null;
+const overrides = {}; const audit = [];
+const $ = s => document.querySelector(s);
+
+function fmtPolicy(){
+  $('#v-p1').textContent = P.p1 + ' °C'; $('#v-p2').textContent = P.p2 + ' °C';
+  $('#v-loadFloor').textContent = P.loadFloor + '%'; $('#v-wind').textContent = P.wind + ' m/s';
+  $('#v-conf').textContent = P.conf.toFixed(2);
+}
+function bindPolicy(){
+  ['p1','p2','loadFloor','wind','conf'].forEach(k => { const el = $('#'+k); el.value = P[k]; el.oninput = () => { P[k] = +el.value; if (k==='p2' && P.p2 >= P.p1) P.p1 = P.p2 + 1; $('#p1').value = P.p1; render(); }; });
+  ['critBump','trendBump'].forEach(k => { const el = $('#'+k); el.checked = P[k]; el.onchange = () => { P[k] = el.checked; render(); }; });
+}
+function color(t){ // temp → heat colour
+  const x = Math.max(0, Math.min(1, (t - 26) / 42));
+  const stops = [[38,48,92],[64,110,170],[230,180,60],[228,87,46],[200,30,30]];
+  const p = x * (stops.length - 1), i = Math.floor(p), f = p - i, a = stops[i], b = stops[Math.min(i+1, stops.length-1)];
+  return `rgb(${a.map((v,j)=>Math.round(v+(b[j]-v)*f)).join(',')})`;
+}
+function thermo(c){
+  const ref = c.tRef ?? c.tAmb, hot = c.tHot;
+  const temps = c.tRef == null ? [hot] : (c.phase==='A' ? [hot, ref, ref+0.3] : c.phase==='C' ? [ref+0.2, ref, hot] : [ref, hot, ref+0.3]);
+  const w = 96, cs = temps.map((t,i) => { const cx = temps.length===1 ? 48 : 18 + i*30; return `<circle cx="${cx}" cy="30" r="12" fill="${color(t)}"/><circle cx="${cx}" cy="30" r="${t===hot?17:13}" fill="none" stroke="${t===hot?'#e4572e':'#d3d0c8'}" stroke-width="${t===hot?1.5:1}" ${t===hot?'stroke-dasharray="3 2"':''}/>`; }).join('');
+  return `<svg width="${w}" height="72" viewBox="0 0 ${w} 72" aria-hidden="true"><rect x="0" y="0" width="${w}" height="60" rx="8" fill="#20232a"/>${cs}<text x="${w/2}" y="70" text-anchor="middle" font-size="10" fill="#8a9097" font-family="IBM Plex Mono">${c.tHot}° / ${c.tRef ?? c.tAmb+' amb'}°</text></svg>`;
+}
+function laneOf(c, r){ return overrides[c.id]?.lane || r.lane; }
+
+function renderQueue(ev){
+  const counts = {}; LANES.forEach(l => counts[l] = 0);
+  ev.rows.forEach(x => counts[laneOf(x.c, x.r)]++);
+  $('#lanebar').innerHTML = LANES.map(l => `<button class="lanechip ${filter===l?'on':''}" data-l="${l}"><div class="n">${counts[l]}</div><div class="l"><span class="dot" style="background:var(--${LANE_CLS[l]})"></span>${l}</div><div class="d">${LANE_DESC[l]}</div></button>`).join('');
+  document.querySelectorAll('.lanechip').forEach(b => b.onclick = () => { filter = filter===b.dataset.l ? null : b.dataset.l; render(); });
+  const rows = ev.rows.filter(x => !filter || laneOf(x.c,x.r)===filter)
+    .sort((a,b) => LANE_ORDER[laneOf(a.c,a.r)] - LANE_ORDER[laneOf(b.c,b.r)] || b.r.corr - a.r.corr);
+  $('#list').innerHTML = rows.map(({c, r}) => {
+    const lane = laneOf(c, r), ov = overrides[c.id];
+    const open = openId === c.id;
+    return `<div class="card ${open?'open':''}" data-id="${c.id}">
+      <div class="thermo">${thermo(c)}</div>
+      <div><div class="asset">${c.asset} <span class="meta mono">· ${c.id} · phase ${c.phase}</span></div>
+        <div class="meta">${c.site}${c.crit ? ' · <b style="color:var(--esc)">critical asset</b>' : ''} · load ${c.load}% · wind ${c.wind} m/s · trend ${c.trend}</div>
+        <div class="why">${r.why[r.why.length-1]}</div>
+        ${r.flags.length ? `<div class="flags">${r.flags.map(f=>`<span class="flag">${f}</span>`).join('')}</div>` : ''}
+      </div>
+      <div class="right"><span class="badge b-${LANE_CLS[lane]}"><span class="dot" style="background:currentColor"></span>${lane}</span>
+        <div class="dt">${r.corr} °C<small>${r.mode==='similar'?'vs sister phase':'vs ambient'} · ${r.sev}</small></div>
+        ${ov ? `<div class="human">Human override from ${r.lane}: “${ov.reason}”</div>` : ''}
+        <div class="actions"><button class="btn ghost sm" data-act="why">${open?'Hide':'Evidence'}</button>
+          <select data-act="ov" aria-label="Override lane"><option value="">Override…</option>${LANES.filter(l=>l!==lane).map(l=>`<option>${l}</option>`).join('')}</select></div>
+      </div>
+      ${open ? `<div class="detail"><div><table>
+          <tr><td>Hot spot</td><td>${c.tHot} °C</td></tr><tr><td>Reference (${c.tRef==null?'ambient':'sister phase'})</td><td>${c.tRef ?? c.tAmb} °C</td></tr>
+          <tr><td>Raw ΔT</td><td>${r.raw} °C</td></tr><tr><td>Load</td><td>${c.load}%</td></tr>
+          <tr><td>ΔT at full load</td><td>${r.corr} °C</td></tr><tr><td>Detector confidence</td><td>${c.conf.toFixed(2)}</td></tr>
+          <tr><td>Image quality</td><td>${c.img}</td></tr></table></div>
+        <div><div class="sec-h" style="margin-bottom:6px">Why this lane</div><ol>${r.why.map(w=>`<li>${w}</li>`).join('')}</ol>
+          <div class="human">Criteria set: ANSI/NETA MTS 100.18 · policy v${policyVersion()}</div></div></div>` : ''}
+    </div>`;
+  }).join('');
+  document.querySelectorAll('.card').forEach(card => {
+    const id = card.dataset.id;
+    card.querySelector('[data-act=why]').onclick = () => { openId = openId===id ? null : id; render(); };
+    card.querySelector('[data-act=ov]').onchange = e => {
+      const lane = e.target.value; if (!lane) return;
+      const reason = ['Looks like a reflection','Known asset history','Load data wrong','Needs a closer look','Higher risk than shown'][audit.length % 5];
+      const c = CASES.find(x=>x.id===id), from = laneOf(c, triage(c,P));
+      overrides[id] = {lane, reason};
+      audit.unshift(`${new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})} · ${id} ${c.asset}: ${from} → ${lane} (“${reason}”). Added to eval set as a candidate case.`);
+      render();
+    };
+  });
+  $('#auditBody').innerHTML = audit.length ? `<ul style="margin:0;padding-left:18px">${audit.map(a=>`<li>${a}</li>`).join('')}</ul>` : '<div class="empty">No overrides yet. Use “Override…” on any finding: the reason is logged and the case joins the eval set.</div>';
+}
+function policyVersion(){ const d = DEFAULT_POLICY; const changed = Object.keys(d).filter(k => d[k]!==P[k]).length; return changed ? `1.${changed}-draft` : '1.0'; }
+
+function renderEval(ev){
+  const pct = x => Math.round(x*100) + '%';
+  const tiles = [
+    {v: ev.critMiss.length, k:'Critical misses', s:'P1 faults not escalated or reviewed', cls: ev.critMiss.length ? 'bad' : 'good'},
+    {v: pct(ev.escPrec), k:'Escalation precision', s:`${ev.escGood.length} of ${ev.esc.length} escalations justified`},
+    {v: pct(ev.autoRate), k:'Handled automatically', s:`${ev.auto.length} of ${ev.n} findings · ${pct(ev.autoAcc)} correct`},
+    {v: ev.under.length, k:'Under-triaged', s:'Probable faults auto-logged', cls: ev.under.length > 1 ? 'bad' : ''},
+    {v: pct(ev.saved), k:'Reviewer time saved', s:`${ev.now} vs ${ev.base} minutes`, cls: 'good'}
+  ];
+  $('#tiles').innerHTML = tiles.map(t => `<div class="tile ${t.cls||''}"><div class="v">${t.v}</div><div class="k">${t.k}</div><div class="s">${t.s}</div></div>`).join('');
+  const crit = [
+    ['Zero critical misses', ev.critMiss.length === 0],
+    ['Escalation precision ≥ 80%', ev.escPrec >= .8],
+    ['At most 1 probable fault auto-logged per 30', ev.under.length <= 1],
+    ['Auto-handled findings ≥ 85% correct', ev.autoAcc >= .85],
+    ['Reviewer time cut by ≥ 40%', ev.saved >= .4]
+  ];
+  const all = crit.every(c => c[1]);
+  $('#critList').innerHTML = `<ul>${crit.map(([t,ok]) => `<li><span class="pf ${ok?'pass':'fail'}">${ok?'PASS':'FAIL'}</span>${t}</li>`).join('')}</ul>
+    <p style="margin:12px 0 0;font-weight:600;font-size:13px">${all ? 'This policy can go live.' : 'Blocked: this policy cannot go live until every check passes.'}</p>`;
+  const truths = ['P1','P2','P3','NF'];
+  const cell = (t,l) => ev.rows.filter(x => x.c.truth===t && x.r.lane===l).length;
+  const cls = (t,l,n) => { if (!n) return 'z'; const exp = t==='P1' ? ['Escalate now'] : t==='P2' ? ['Schedule repair','Escalate now'] : ['Auto-log'];
+    if (t==='P1' && !['Escalate now','Human review'].includes(l)) return 'danger';
+    if (l==='Human review') return 'safe'; return exp.includes(l) ? 'ok' : 'warn'; };
+  const tl = {P1:'P1 · repair now',P2:'P2 · probable',P3:'P3 · minor',NF:'No fault'};
+  $('#cm').innerHTML = `<table class="cm"><tr><th></th>${LANES.map(l=>`<th>${l}</th>`).join('')}</tr>${truths.map(t => `<tr><th class="r">${tl[t]}</th>${LANES.map(l => { const n = cell(t,l); return `<td class="${cls(t,l,n)}">${n||'·'}</td>`; }).join('')}</tr>`).join('')}</table>`;
+  const fixes = {'F-06':'Surface ΔT cannot see internal bushing faults. Add a bushing-specific rule or route bushings to review.','F-13':'Ambient-only readings on enclosures pick up solar loading. Require a reference phase or a shaded re-shoot before a work order.','F-16':'Load correction near the floor overstates ΔT. Raise the floor or cap the correction factor.'};
+  const f = ev.rows.filter(x => x.r.lane !== x.exp && x.r.lane !== 'Human review');
+  $('#fails').innerHTML = f.length ? `<table class="fails"><tr><th>Finding</th><th>Expert</th><th>System</th><th>Why the expert disagrees</th><th>Product fix to test</th></tr>${f.map(x => `<tr><td><b>${x.c.id}</b> ${x.c.asset}</td><td class="mono">${x.c.truth} → ${x.exp}</td><td class="mono">${x.r.sev} → ${x.r.lane}</td><td>${x.c.note}</td><td>${fixes[x.c.id] || (x.c.truth==='P1' ? 'Threshold set too high for this site. Policy change blocked by the zero-miss gate.' : 'Threshold trade-off: tune with the customer.')}</td></tr>`).join('')}</table>` : '<p class="hint">No disagreements outside the human-review lane.</p>';
+}
+function render(){ fmtPolicy(); const ev = evaluate(P); renderQueue(ev); renderEval(ev); }
+
+document.querySelectorAll('.tab').forEach(t => t.onclick = () => showTab(t.dataset.v));
+function showTab(v){ document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x.dataset.v===v)); document.querySelectorAll('.view').forEach(x => x.classList.toggle('on', x.id==='v-'+v)); }
+$('#reset').onclick = () => { P = {...DEFAULT_POLICY}; bindPolicy(); render(); };
+
+/* Guided tour with optional voice narration */
+const TOUR = [
+  {tab:'queue', sel:'header', t:'This is a concept for one repeatable utility workflow: turning drone thermal findings from a substation into a ranked maintenance queue. All thirty findings are synthetic.'},
+  {tab:'queue', sel:'#lanebar', t:'Every finding lands in one of four lanes. Escalate now, schedule a repair, send to a human, or auto-log. The goal is not to remove people. It is to spend their minutes where they matter.'},
+  {tab:'queue', sel:'.card', t:'Each card shows the evidence. The temperature difference is measured against the sister phase, then projected to full load, because heating grows with the square of the current. A modest hot spot at low load can be a serious fault.'},
+  {tab:'queue', sel:'.flags', t:'Trust checks decide what can be automated. Low load, wind, a reflective surface, low detector confidence or a blurry image all block auto-closing and send the finding to a human.'},
+  {tab:'queue', sel:'#policy', t:'Each site gets its own policy, starting from the NETA defaults. These are the controls a utility customer would tune with us.'},
+  {tab:'eval', sel:'#tiles', t:'Every policy change re-runs a labelled evaluation set. On these defaults: zero critical misses, eighty-nine percent escalation precision, and about fifty-five percent less reviewer time.'},
+  {tab:'eval', sel:'#accept', t:'These acceptance criteria act as a go-live gate. If anyone raises the immediate-repair threshold to twenty degrees, a critical miss appears and the policy is blocked.'},
+  {tab:'eval', sel:'#failPanel', t:'And the failure cases stay visible. Each disagreement with the expert becomes a product decision to test, which is the work I would own: from customer problem to a validated, reusable workflow.'}
+];
+let ti = -1;
+function speak(text){ try { speechSynthesis.cancel(); if (!$('#voiceOn').checked) return; const u = new SpeechSynthesisUtterance(text); u.rate = 1.02; u.lang = 'en-GB'; speechSynthesis.speak(u); } catch(e){} }
+function tourGo(i){
+  document.querySelectorAll('.tour-hl').forEach(e => e.classList.remove('tour-hl'));
+  if (i < 0 || i >= TOUR.length){ ti = -1; $('#tourbox').style.display = 'none'; try{speechSynthesis.cancel()}catch(e){} return; }
+  ti = i; const s = TOUR[i]; showTab(s.tab);
+  const el = document.querySelector(s.sel); if (el){ el.classList.add('tour-hl'); el.scrollIntoView({behavior:'smooth', block:'center'}); }
+  $('#tourbox').style.display = 'block'; $('#tourStep').textContent = `Step ${i+1} of ${TOUR.length}`; $('#tourText').textContent = s.t;
+  $('#tourPrev').disabled = i===0; $('#tourNext').textContent = i===TOUR.length-1 ? 'Finish' : 'Next';
+  speak(s.t);
+}
+$('#tourBtn').onclick = () => tourGo(0);
+$('#tourNext').onclick = () => tourGo(ti+1);
+$('#tourPrev').onclick = () => tourGo(ti-1);
+$('#tourExit').onclick = () => tourGo(-1);
+$('#voiceOn').onchange = () => { if (!$('#voiceOn').checked) try{speechSynthesis.cancel()}catch(e){} else if (ti>=0) speak(TOUR[ti].t); };
+
+bindPolicy(); render();
+</script>
+</body>
+</html>
